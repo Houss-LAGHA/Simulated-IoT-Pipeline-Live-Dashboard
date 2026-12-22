@@ -1,0 +1,703 @@
+[
+  {
+    "id": "broker_local",
+    "type": "mqtt-broker",
+    "name": "mosquitto",
+    "broker": "mosquitto",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "influx_cfg",
+    "type": "influxdb",
+    "hostname": "influxdb",
+    "port": "8086",
+    "protocol": "http",
+    "database": "database",
+    "name": "InfluxDB serre",
+    "usetls": false,
+    "tls": "",
+    "influxdbVersion": "2.0",
+    "url": "http://influxdb:8086",
+    "timeout": "10",
+    "rejectUnauthorized": true,
+    "credentials": {
+      "token": "tp-iot-token"
+    }
+  },
+  {
+    "id": "tab_tp",
+    "type": "tab",
+    "label": "1 - TP obligatoire",
+    "disabled": false,
+    "info": "Flux exactement conforme à l'énoncé : mqtt in -> function -> debug / influxdb out / switch > 30 -> ALERTE, + boutons ON/OFF de la pompe."
+  },
+  {
+    "id": "c1",
+    "type": "comment",
+    "z": "tab_tp",
+    "name": "Étapes 3-4-5 de l'énoncé : mesures -> InfluxDB (measurement 'mesures') + alerte > 30 °C",
+    "info": "",
+    "x": 230,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "t1_in",
+    "type": "mqtt in",
+    "z": "tab_tp",
+    "name": "mesures (JSON)",
+    "topic": "iotm/ihec07/serre/s1/mesures",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "broker_local",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 100,
+    "wires": [
+      [
+        "t1_fn"
+      ]
+    ]
+  },
+  {
+    "id": "t1_fn",
+    "type": "function",
+    "z": "tab_tp",
+    "name": "séparer fields / tags",
+    "func": "// Sépare les valeurs mesurées (fields) des étiquettes (tags)\nconst d = msg.payload;\nmsg.payload = [\n{ temperature: d.temperature, humidite: d.humidite },\n{ serre: \"s1\", device: d.device }\n];\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 100,
+    "wires": [
+      [
+        "t1_dbg",
+        "t1_influx",
+        "t1_sw"
+      ]
+    ]
+  },
+  {
+    "id": "t1_dbg",
+    "type": "debug",
+    "z": "tab_tp",
+    "name": "Mesures",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 580,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "t1_influx",
+    "type": "influxdb out",
+    "z": "tab_tp",
+    "influxdb": "influx_cfg",
+    "name": "InfluxDB mesures",
+    "measurement": "mesures",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "database",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "iot",
+    "bucket": "serre",
+    "x": 600,
+    "y": 110,
+    "wires": []
+  },
+  {
+    "id": "t1_sw",
+    "type": "switch",
+    "z": "tab_tp",
+    "name": "température > 30",
+    "property": "payload[0].temperature",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "gt",
+        "v": "30",
+        "vt": "num"
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 1,
+    "x": 590,
+    "y": 170,
+    "wires": [
+      [
+        "t1_alerte"
+      ]
+    ]
+  },
+  {
+    "id": "t1_alerte",
+    "type": "debug",
+    "z": "tab_tp",
+    "name": "ALERTE",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 790,
+    "y": 170,
+    "wires": []
+  },
+  {
+    "id": "c2",
+    "type": "comment",
+    "z": "tab_tp",
+    "name": "BONUS de l'énoncé : commande manuelle de la pompe",
+    "info": "",
+    "x": 230,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "t1_on",
+    "type": "inject",
+    "z": "tab_tp",
+    "name": "ON",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "ON",
+    "payloadType": "str",
+    "x": 130,
+    "y": 320,
+    "wires": [
+      [
+        "t1_out"
+      ]
+    ]
+  },
+  {
+    "id": "t1_off",
+    "type": "inject",
+    "z": "tab_tp",
+    "name": "OFF",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "OFF",
+    "payloadType": "str",
+    "x": 130,
+    "y": 370,
+    "wires": [
+      [
+        "t1_out"
+      ]
+    ]
+  },
+  {
+    "id": "t1_out",
+    "type": "mqtt out",
+    "z": "tab_tp",
+    "name": "pompe/cmd",
+    "topic": "iotm/ihec07/serre/s1/pompe/cmd",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_local",
+    "x": 380,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "tab_plus",
+    "type": "tab",
+    "label": "2 - Améliorations",
+    "disabled": false,
+    "info": "Validation, qualité, analytics temps réel, alertes historisées, pompe AUTO/MANUEL avec hystérésis. N'écrit PAS dans 'mesures' (pas de doublon avec l'onglet 1)."
+  },
+  {
+    "id": "c3",
+    "type": "comment",
+    "z": "tab_plus",
+    "name": "Améliorations : valider -> qualité / analyse / alerte / pompe  (chaque point est écrit dans InfluxDB)",
+    "info": "",
+    "x": 300,
+    "y": -10,
+    "wires": []
+  },
+  {
+    "id": "t2_in",
+    "type": "mqtt in",
+    "z": "tab_plus",
+    "name": "mesures (JSON)",
+    "topic": "iotm/ihec07/serre/s1/mesures",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "broker_local",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "t2_valid"
+      ]
+    ]
+  },
+  {
+    "id": "t2_valid",
+    "type": "function",
+    "z": "tab_plus",
+    "name": "1. valider + dédoublonner",
+    "func": "// VALIDATION + DÉDOUBLONNAGE + INDICATEURS DE QUALITÉ\n// Sortie 1 : mesure valide (vers analyse, alerte, pompe)\n// Sortie 2 : point de qualité écrit dans InfluxDB (mesure 'qualite')\n// Sortie 3 : mesure propre écrite dans 'mesures_valides' (la donnée brute reste dans 'mesures', onglet 1)\n\n// >>> À CHANGER si besoin : plages physiques acceptées (DHT22 : -40..80 °C, 0..100 %)\nconst T_MIN = -40, T_MAX = 80, H_MIN = 0, H_MAX = 100;\n\nconst d = msg.payload;\nconst now = Date.now();\nconst okNum = (x) => typeof x === \"number\" && isFinite(x);\nconst device = (d && typeof d === \"object\" && typeof d.device === \"string\") ? d.device : \"inconnu\";\n\nlet statut = \"ok\";\nif (d === null || typeof d !== \"object\") statut = \"invalide\";\nelse if (!okNum(d.temperature) || !okNum(d.humidite)) statut = \"invalide\";          // manquant / NaN / texte\nelse if (d.temperature < T_MIN || d.temperature > T_MAX ||\n         d.humidite < H_MIN || d.humidite > H_MAX) statut = \"invalide\";             // valeur aberrante\n\n// Mémoire par capteur : dernier numéro de séquence et heure de réception\nconst mem = flow.get(\"mem\") || {};\nconst m = mem[device] || { seq: null, t: null };\nlet doublon = 0, perdus = 0;\nif (statut === \"ok\" && typeof d.seq === \"number\") {\n  if (m.seq !== null && d.seq === m.seq) { statut = \"doublon\"; doublon = 1; }       // même seq que le message précédent\n  else if (m.seq !== null && d.seq > m.seq + 1) perdus = d.seq - m.seq - 1;         // trou dans la séquence\n  if (statut === \"ok\") m.seq = d.seq;                                               // (seq < m.seq = redémarrage de l'ESP32 : accepté)\n}\nconst intervalle = (m.t === null) ? 0 : (now - m.t) / 1000;                          // fréquence de réception\nm.t = now;\nmem[device] = m;\nflow.set(\"mem\", mem);\n\nnode.status({ fill: statut === \"ok\" ? \"green\" : \"red\", shape: \"dot\", text: statut });\n\nconst qualite = { payload: [\n  { valide: statut === \"ok\" ? 1 : 0, doublon: doublon, perdus: perdus, intervalle_s: intervalle },\n  { serre: \"s1\", device: device, statut: statut }\n]};\nif (statut !== \"ok\") return [null, qualite];\n\nconst propre = { topic: \"mesure\",\n  payload: { device: device, temperature: d.temperature, humidite: d.humidite, seq: d.seq, ts: now } };\n// couche \"propre\" (valide + sans doublon) : mesure 'mesures_valides' ; 'mesures' (onglet 1) reste la donnée brute\nconst valide = { payload: [ { temperature: d.temperature, humidite: d.humidite }, { serre: \"s1\", device: device } ] };\nreturn [propre, qualite, valide];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 330,
+    "y": 100,
+    "wires": [
+      [
+        "t2_analyse",
+        "t2_alerte",
+        "t2_pompe"
+      ],
+      [
+        "t2_qual"
+      ],
+      [
+        "t2_mv"
+      ]
+    ]
+  },
+  {
+    "id": "t2_qual",
+    "type": "influxdb out",
+    "z": "tab_plus",
+    "influxdb": "influx_cfg",
+    "name": "InfluxDB qualite",
+    "measurement": "qualite",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "database",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "iot",
+    "bucket": "serre",
+    "x": 560,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "t2_mv",
+    "type": "influxdb out",
+    "z": "tab_plus",
+    "influxdb": "influx_cfg",
+    "name": "InfluxDB mesures_valides",
+    "measurement": "mesures_valides",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "database",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "iot",
+    "bucket": "serre",
+    "x": 560,
+    "y": 20,
+    "wires": []
+  },
+  {
+    "id": "t2_analyse",
+    "type": "function",
+    "z": "tab_plus",
+    "name": "2. analyse glissante (anomalie, tendance)",
+    "func": "// ANALYSE EN TEMPS RÉEL sur une fenêtre glissante de N mesures (stream processing)\n// Sortie 1 : mesure 'analyse'   (moyenne mobile, écart-type, z-score, pente, prévision)\n// Sortie 2 : mesure 'anomalies' (uniquement si |z| dépasse le seuil)\n\n// >>> À CHANGER si besoin\nconst N = 30;            // taille de la fenêtre (30 mesures = 2 min 30 à 5 s)\nconst MIN_POINTS = 10;   // pas d'analyse avant d'avoir assez de points\nconst SEUIL_Z = 3;       // |z| > 3 => anomalie\nconst STD_MIN = 0.2;     // écart-type plancher (évite les faux positifs sur une série plate)\nconst HORIZON_MIN = 10;  // prévision à 10 minutes\n\nconst d = msg.payload;\nlet w = flow.get(\"fenetre\") || [];\nlet out1 = null, out2 = null;\n\nif (w.length >= MIN_POINTS) {\n  const vals = w.map(p => p.v);\n  const moy = vals.reduce((a, b) => a + b, 0) / vals.length;\n  const std = Math.sqrt(vals.reduce((a, b) => a + (b - moy) ** 2, 0) / vals.length);\n  const z = (d.temperature - moy) / Math.max(std, STD_MIN);\n\n  // pente par moindres carrés (°C / minute) sur la fenêtre, puis prévision simple\n  const xs = w.map(p => (p.t - w[0].t) / 60000);\n  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;\n  let num = 0, den = 0;\n  xs.forEach((x, i) => { num += (x - mx) * (vals[i] - moy); den += (x - mx) ** 2; });\n  const pente = den > 0 ? num / den : 0;\n\n  const tags = { serre: \"s1\", device: d.device };\n  out1 = { payload: [\n    { moyenne_mobile: moy, ecart_type: std, z: z, pente_c_min: pente,\n      prevision_10min: d.temperature + pente * HORIZON_MIN }, tags ] };\n  if (Math.abs(z) > SEUIL_Z) {\n    out2 = { payload: [ { temperature: d.temperature, z: z }, { serre: \"s1\", device: d.device, grandeur: \"temperature\" } ] };\n    node.status({ fill: \"red\", shape: \"ring\", text: \"anomalie z=\" + z.toFixed(1) });\n  } else node.status({ fill: \"green\", shape: \"dot\", text: \"z=\" + z.toFixed(1) });\n}\nw.push({ t: d.ts, v: d.temperature });\nif (w.length > N) w.shift();\nflow.set(\"fenetre\", w);\nreturn [out1, out2];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 570,
+    "y": 130,
+    "wires": [
+      [
+        "t2_infl_an"
+      ],
+      [
+        "t2_infl_ano"
+      ]
+    ]
+  },
+  {
+    "id": "t2_infl_an",
+    "type": "influxdb out",
+    "z": "tab_plus",
+    "influxdb": "influx_cfg",
+    "name": "InfluxDB analyse",
+    "measurement": "analyse",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "database",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "iot",
+    "bucket": "serre",
+    "x": 850,
+    "y": 110,
+    "wires": []
+  },
+  {
+    "id": "t2_infl_ano",
+    "type": "influxdb out",
+    "z": "tab_plus",
+    "influxdb": "influx_cfg",
+    "name": "InfluxDB anomalies",
+    "measurement": "anomalies",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "database",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "iot",
+    "bucket": "serre",
+    "x": 850,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "t2_alerte",
+    "type": "function",
+    "z": "tab_plus",
+    "name": "3. alerte historisée (anti-répétition)",
+    "func": "// ALERTE TEMPÉRATURE HISTORISÉE : un événement par franchissement du seuil (pas un toutes les 5 s)\n// >>> À CHANGER si besoin\nconst SEUIL_HAUT = 30;   // énoncé : alerte au-dessus de 30 °C\nconst SEUIL_RESET = 29;  // retour à la normale sous 29 °C (1 °C de marge pour éviter le clignotement)\n\nconst d = msg.payload;\nlet active = flow.get(\"alerte_active\") || false;\nlet type = null;\nif (!active && d.temperature > SEUIL_HAUT) { active = true; type = \"temp_haute\"; }\nelse if (active && d.temperature <= SEUIL_RESET) { active = false; type = \"retour_normal\"; }\nflow.set(\"alerte_active\", active);\nnode.status({ fill: active ? \"red\" : \"green\", shape: \"dot\", text: active ? \"ALERTE\" : \"normal\" });\nif (type === null) return null;\nreturn { payload: [ { temperature: d.temperature, seuil: SEUIL_HAUT }, { serre: \"s1\", device: d.device, type: type } ] };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 530,
+    "y": 230,
+    "wires": [
+      [
+        "t2_infl_al",
+        "t2_dbg_al"
+      ]
+    ]
+  },
+  {
+    "id": "t2_infl_al",
+    "type": "influxdb out",
+    "z": "tab_plus",
+    "influxdb": "influx_cfg",
+    "name": "InfluxDB alertes",
+    "measurement": "alertes",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "database",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "iot",
+    "bucket": "serre",
+    "x": 800,
+    "y": 230,
+    "wires": []
+  },
+  {
+    "id": "t2_dbg_al",
+    "type": "debug",
+    "z": "tab_plus",
+    "name": "ALERTE historisée",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 800,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "t2_pompe",
+    "type": "function",
+    "z": "tab_plus",
+    "name": "4. pompe AUTO/MANUEL + hystérésis",
+    "func": "// PILOTAGE DE LA POMPE : modes AUTO / MANUEL, hystérésis, anti-répétition, historique\n// Entrées (msg.topic) : \"mesure\" (mesure valide) | \"manuel\" (payload ON/OFF) | \"mode\" (payload AUTO)\n// Sortie 1 : commande MQTT vers l'ESP32 | Sortie 2 : historique InfluxDB ('pompe_cmd')\n\n// >>> À CHANGER si besoin\nconst SEUIL_ON  = 30;    // humidité < 30 %  => ON   (énoncé)\nconst SEUIL_OFF = 40;    // humidité > 40 %  => OFF  (énoncé) ; entre 30 et 40 : on ne change rien (hystérésis)\nconst TOPIC_CMD = \"iotm/ihec07/serre/s1/pompe/cmd\";\n\nlet mode = flow.get(\"mode\") || \"AUTO\";\nlet cmd = flow.get(\"pompe_cmd\") || null;       // dernière commande envoyée : \"ON\" | \"OFF\" | null\nlet nouvelle = null, source = null, hum = null;\n\nif (msg.topic === \"mode\") {\n  mode = (msg.payload === \"AUTO\") ? \"AUTO\" : \"MANUEL\";\n} else if (msg.topic === \"manuel\") {\n  mode = \"MANUEL\";                              // un ordre manuel désactive l'automatique\n  if ((msg.payload === \"ON\" || msg.payload === \"OFF\") && msg.payload !== cmd) { nouvelle = msg.payload; source = \"manuel\"; }\n} else if (msg.topic === \"mesure\" && mode === \"AUTO\") {\n  hum = msg.payload.humidite;\n  if (hum < SEUIL_ON && cmd !== \"ON\") { nouvelle = \"ON\"; source = \"auto\"; }\n  else if (hum > SEUIL_OFF && cmd !== \"OFF\") { nouvelle = \"OFF\"; source = \"auto\"; }\n}                                               // sinon : commande identique => rien n'est renvoyé (anti-répétition)\n\nflow.set(\"mode\", mode);\nnode.status({ fill: mode === \"AUTO\" ? \"green\" : \"yellow\", shape: \"dot\", text: mode + \" / \" + (cmd || \"?\") });\nif (nouvelle === null) return [null, null];\n\nflow.set(\"pompe_cmd\", nouvelle);\nnode.status({ fill: mode === \"AUTO\" ? \"green\" : \"yellow\", shape: \"dot\", text: mode + \" / \" + nouvelle });\nconst fields = { etat: nouvelle === \"ON\" ? 1 : 0 };\nif (hum !== null) fields.humidite = hum;\nreturn [\n  { topic: TOPIC_CMD, payload: nouvelle },\n  { payload: [ fields, { serre: \"s1\", source: source, mode: mode, commande: nouvelle } ] }\n];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 530,
+    "y": 360,
+    "wires": [
+      [
+        "t2_out"
+      ],
+      [
+        "t2_infl_pc"
+      ]
+    ]
+  },
+  {
+    "id": "t2_out",
+    "type": "mqtt out",
+    "z": "tab_plus",
+    "name": "pompe/cmd",
+    "topic": "iotm/ihec07/serre/s1/pompe/cmd",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker_local",
+    "x": 800,
+    "y": 350,
+    "wires": []
+  },
+  {
+    "id": "t2_infl_pc",
+    "type": "influxdb out",
+    "z": "tab_plus",
+    "influxdb": "influx_cfg",
+    "name": "InfluxDB pompe_cmd",
+    "measurement": "pompe_cmd",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "database",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "iot",
+    "bucket": "serre",
+    "x": 820,
+    "y": 400,
+    "wires": []
+  },
+  {
+    "id": "t2_on",
+    "type": "inject",
+    "z": "tab_plus",
+    "name": "Pompe ON (manuel)",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "manuel",
+    "payload": "ON",
+    "payloadType": "str",
+    "x": 130,
+    "y": 350,
+    "wires": [
+      [
+        "t2_pompe"
+      ]
+    ]
+  },
+  {
+    "id": "t2_off",
+    "type": "inject",
+    "z": "tab_plus",
+    "name": "Pompe OFF (manuel)",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "manuel",
+    "payload": "OFF",
+    "payloadType": "str",
+    "x": 130,
+    "y": 400,
+    "wires": [
+      [
+        "t2_pompe"
+      ]
+    ]
+  },
+  {
+    "id": "t2_auto",
+    "type": "inject",
+    "z": "tab_plus",
+    "name": "Retour mode AUTO",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "mode",
+    "payload": "AUTO",
+    "payloadType": "str",
+    "x": 130,
+    "y": 450,
+    "wires": [
+      [
+        "t2_pompe"
+      ]
+    ]
+  },
+  {
+    "id": "c4",
+    "type": "comment",
+    "z": "tab_plus",
+    "name": "État réel de la pompe renvoyé par l'ESP32 (topic .../pompe/etat)",
+    "info": "",
+    "x": 230,
+    "y": 520,
+    "wires": []
+  },
+  {
+    "id": "t2_etat_in",
+    "type": "mqtt in",
+    "z": "tab_plus",
+    "name": "pompe/etat",
+    "topic": "iotm/ihec07/serre/s1/pompe/etat",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "broker_local",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 570,
+    "wires": [
+      [
+        "t2_etat_fn"
+      ]
+    ]
+  },
+  {
+    "id": "t2_etat_fn",
+    "type": "function",
+    "z": "tab_plus",
+    "name": "formater état",
+    "func": "// \"ON\"/\"OFF\" -> 1/0 pour InfluxDB\nconst s = String(msg.payload).trim().toUpperCase();\nif (s !== \"ON\" && s !== \"OFF\") return null;\nmsg.payload = [ { etat: s === \"ON\" ? 1 : 0 }, { serre: \"s1\" } ];\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 570,
+    "wires": [
+      [
+        "t2_infl_et"
+      ]
+    ]
+  },
+  {
+    "id": "t2_infl_et",
+    "type": "influxdb out",
+    "z": "tab_plus",
+    "influxdb": "influx_cfg",
+    "name": "InfluxDB pompe_etat",
+    "measurement": "pompe_etat",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "database",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "iot",
+    "bucket": "serre",
+    "x": 560,
+    "y": 570,
+    "wires": []
+  }
+]

@@ -1,0 +1,63 @@
+# TP IoT – La serre connectée
+# Lancer :  docker compose up -d
+# Arrêter : docker compose down
+#
+# Interfaces :
+#   Node-RED  http://localhost:1880
+#   InfluxDB  http://localhost:8086   (admin / adminiot123)
+#   Grafana   http://localhost:3000   (admin / admin au premier lancement)
+#   Mosquitto localhost:1883 (MQTT)
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+    restart: unless-stopped
+
+  nodered:
+    image: nodered/node-red:latest
+    container_name: nodered
+    ports:
+      - "1880:1880"
+    volumes:
+      - nodered_data:/data
+    depends_on:
+      - mosquitto
+      - influxdb
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=adminiot123
+      - DOCKER_INFLUXDB_INIT_ORG=iot
+      - DOCKER_INFLUXDB_INIT_BUCKET=serre
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=tp-iot-token
+    volumes:
+      - influx_data:/var/lib/influxdb2
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - influxdb
+    restart: unless-stopped
+
+volumes:
+  nodered_data:
+  influx_data:
+  grafana_data:

@@ -1,0 +1,20 @@
+
+################ G. BRIDGE : vrai mosquitto.conf testé avec un faux 'broker public' local ################
+-- différences avec le vrai fichier (uniquement port local et adresse du 'public') :
+4c4
+< listener 1883
+---
+> listener 1884 127.0.0.1
+19c19
+< address test.mosquitto.org:1883
+---
+> address 127.0.0.1:1885
+-- reçu par le broker LOCAL (attendu : mesure + etat de ihec01, PAS celle de b07) :
+iotm/ihec01/serre/s1/mesures {"test":"mesure ihec01 (public -> local)"}
+iotm/ihec01/serre/s1/pompe/etat ON
+iotm/ihec01/serre/s1/pompe/cmd ON
+-- reçu côté 'public' sur .../pompe/cmd (commande renvoyée par le pont, sens out) :
+iotm/ihec01/serre/s1/pompe/cmd ON
+-- log du pont :
+1797588564: Connecting bridge (step 1) pont-public (127.0.0.1:1885)
+1797588564: Connecting bridge (step 2) pont-public (127.0.0.1:1885)

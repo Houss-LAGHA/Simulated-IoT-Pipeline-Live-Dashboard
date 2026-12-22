@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "author": "TP IoT - La serre connectée",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht1", "top": -105.6, "left": 168, "attrs": {} },
+    { "type": "wokwi-led", "id": "led1", "top": 34, "left": 220, "attrs": { "color": "blue" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 120, "left": 210, "rotate": 90, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "dht1:VCC", "esp:3V3", "red", [] ],
+    [ "dht1:GND", "esp:GND.2", "black", [] ],
+    [ "dht1:SDA", "esp:15", "green", [] ],
+    [ "led1:A", "esp:2", "blue", [] ],
+    [ "led1:C", "r1:1", "black", [] ],
+    [ "r1:2", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}

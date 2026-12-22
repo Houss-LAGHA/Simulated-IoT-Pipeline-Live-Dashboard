@@ -1,0 +1,12 @@
+== humidités envoyées (dans l'ordre) : 35 36 41 38 35 29 29 33 39 40.5 41
+== commandes MQTT observées sur .../pompe/cmd :
+iotm/ihec01/serre/s1/pompe/cmd OFF
+iotm/ihec01/serre/s1/pompe/cmd ON
+iotm/ihec01/serre/s1/pompe/cmd OFF
+== historique pompe_cmd écrit vers InfluxDB :
+pompe_cmd,commande=OFF,mode=AUTO,serre=s1,source=auto etat=0,humidite=41
+pompe_cmd,commande=ON,mode=AUTO,serre=s1,source=auto etat=1,humidite=29
+pompe_cmd,commande=OFF,mode=AUTO,serre=s1,source=auto etat=0,humidite=40.5
+/home/claude/build/env.sh: line 11:  1540 Killed                  node node_modules/node-red/red.js --userDir userdir -s userdir/settings.js > /tmp/nodered.log 2>&1
+/home/claude/build/env.sh: line 16:  1534 Killed                  mosquitto -c /home/claude/build/mosq_test.conf > /dev/null 2>&1
+/home/claude/build/env.sh: line 16:  1535 Killed                  python3 /home/claude/build/mock_influx.py > /dev/null 2>&1

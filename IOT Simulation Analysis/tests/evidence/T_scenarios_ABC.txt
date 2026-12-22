@@ -1,0 +1,49 @@
+################ A. SCÉNARIO NORMAL (15 messages) ################
+-- messages vus par mosquitto_sub (3 premiers) :
+iotm/ihec01/serre/s1/mesures {"device": "ihec01-capt01", "greenhouse": "s1", "seq": 1, "temperature": 24.1, "humidite": 44.5}
+iotm/ihec01/serre/s1/mesures {"device": "ihec01-capt01", "greenhouse": "s1", "seq": 2, "temperature": 24.1, "humidite": 44.0}
+iotm/ihec01/serre/s1/mesures {"device": "ihec01-capt01", "greenhouse": "s1", "seq": 3, "temperature": 24.2, "humidite": 43.4}
+-- nb de messages MQTT reçus : 15
+-- points écrits vers InfluxDB (par measurement) :
+     16 pompe_etat
+     15 qualite
+     15 mesures_valides
+     15 mesures
+      5 analyse
+      1 pompe_cmd
+-- exemple de point 'mesures' (fields / tags séparés) :
+mesures,device=ihec01-capt01,serre=s1 humidite=44.5,temperature=24.1 1797588165606
+-- exemple de point 'mesures_valides' :
+mesures_valides,device=ihec01-capt01,serre=s1 humidite=44.5,temperature=24.1 1797588165612
+
+################ B. CANICULE : franchissement de 30 °C (40 messages) ################
+-- température max simulée : 39.0
+-- 1er message > 30 : -> {"device": "ihec01-capt01", "greenhouse": "s1", "seq": 15, "temperature": 30.3, "humidite": 36.7}   pompe=O
+-- événements d'alerte écrits (attendu : UN seul temp_haute, pas un par message) :
+alertes,device=ihec01-capt01,serre=s1,type=temp_haute seuil=30,temperature=30.3 1797588174992
+-- nb de mesures dépassant 30 °C envoyées : 26
+-- retour à la normale : message à 25 °C
+alertes,device=ihec01-capt01,serre=s1,type=retour_normal seuil=30,temperature=25 1797588179579
+
+################ C1. DONNÉES INVALIDES (15 messages, 1 sur 3 invalide) ################
+-- messages invalides envoyés :
+-> {"device": "ihec01-capt01", "seq": 3, "humidite": 50.0}   pompe=OFF
+-> {"device": "ihec01-capt01", "seq": 6, "temperature": "NaN", "humidite": 50.0}   pompe=OFF
+-> {"device": "ihec01-capt01", "seq": 9, "temperature": "NaN", "humidite": 50.0}   pompe=OFF
+-> {"device": "ihec01-capt01", "seq": 12, "humidite": 50.0}   pompe=OFF
+-> {"device": "ihec01-capt01", "seq": 15, "temperature": 999.0, "humidite": 50.0}   pompe=OFF
+-- qualité (statut / valide) :
+      5 statut=invalide
+     10 statut=ok
+-- points mesures_valides : 10   | points 'mesures' (brut, onglet 1) : 15
+-- valeurs aberrantes présentes dans la couche BRUTE 'mesures' :
+mesures,device=ihec01-capt01,serre=s1 humidite=50,temperature=999 1797588184857
+-- valeurs aberrantes dans 'mesures_valides' : 0
+-- erreurs Node-RED :
+
+################ C2. DOUBLONS (12 messages, 1 sur 4 envoyé 2 fois) ################
+-- messages publiés : 12 + 3 doublons = 15
+-- qualité par statut :
+      3 statut=doublon
+     12 statut=ok
+-- points mesures_valides (attendu 12) : 12  | points brut 'mesures' (onglet 1, sans dédoublonnage) : 15

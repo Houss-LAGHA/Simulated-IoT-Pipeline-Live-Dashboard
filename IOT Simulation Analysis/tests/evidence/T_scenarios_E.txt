@@ -1,0 +1,13 @@
+
+################ E. DÉCONNEXION / RECONNEXION du broker pendant le flux ################
+-- avant coupure : 16 mesures écrites
+-- COUPURE du broker Mosquitto pendant 4 s...
+-- pendant la coupure : 16 mesures (aucune nouvelle attendue)
+-- redémarrage du broker
+-- après reprise : 32 mesures (reprise attendue : > 16)
+-- logs Node-RED (connexion) :
+18 Dec 10:09:03 - [info] [mqtt-broker:mosquitto] Connected to broker: mqtt://mosquitto:1883
+18 Dec 10:09:08 - [info] [mqtt-broker:mosquitto] Disconnected from broker: mqtt://mosquitto:1883
+18 Dec 10:09:13 - [info] [mqtt-broker:mosquitto] Connected to broker: mqtt://mosquitto:1883
+-- sauts de séquence détectés (perdus > 0) dans qualite :
+qualite,device=ihec01-capt01,serre=s1,statut=ok doublon=0,intervalle_s=7.263,perdus=28,valide=1 1797588555131

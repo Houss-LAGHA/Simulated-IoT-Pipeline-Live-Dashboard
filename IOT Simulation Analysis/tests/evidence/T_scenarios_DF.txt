@@ -1,0 +1,24 @@
+################ D. COMMANDE DE LA POMPE : manuel, anti-répétition, retour AUTO ################
+1) bouton ON de l'onglet 1 (énoncé, bonus) :
+   inject t1_on -> HTTP 200
+2) onglet 2 : Pompe ON (manuel) puis encore ON (doit être ignoré = anti-répétition) :
+   inject t2_on -> HTTP 200
+   inject t2_on -> HTTP 200
+3) mode MANUEL actif : mesure humidité=20 (l'auto ne doit PAS commander) :
+4) Pompe OFF (manuel), puis retour AUTO, puis humidité=20 -> l'auto doit envoyer ON :
+   inject t2_off -> HTTP 200
+   inject t2_auto -> HTTP 200
+-- commandes vues sur .../pompe/cmd (ordre chronologique) :
+iotm/ihec01/serre/s1/pompe/cmd ON
+iotm/ihec01/serre/s1/pompe/cmd ON
+iotm/ihec01/serre/s1/pompe/cmd OFF
+iotm/ihec01/serre/s1/pompe/cmd ON
+-- historique pompe_cmd :
+pompe_cmd,commande=ON,mode=MANUEL,serre=s1,source=manuel etat=1 1797588524540
+pompe_cmd,commande=OFF,mode=MANUEL,serre=s1,source=manuel etat=0 1797588525812
+pompe_cmd,commande=ON,mode=AUTO,serre=s1,source=auto etat=1,humidite=20 1797588526838
+
+################ F. ANOMALIE : pic isolé après 20 mesures stables ################
+-- anomalies écrites (pic à 29 °C, sous le seuil d'alerte de 30 : détecté par z-score seulement) :
+anomalies,device=ihec01-capt01,grandeur=temperature,serre=s1 temperature=29,z=24.800000000000004 1797588535986
+-- alertes > 30 °C : 0 (attendu 0)
